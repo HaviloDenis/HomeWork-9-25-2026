@@ -10,11 +10,20 @@ import { createCategoryService } from './services/category.js';
 import { createUserRepository } from './repositories/user.js';
 import { createAuthService } from './services/auth/auth.js';
 import { hashPassword, verifyPassword } from './lib/password.js';
-import { signAccessToken } from './lib/jwt.js';
-import { createAuthHandler } from './transport/handlers/auth.js';
+import {
+  hashRefreshToken,
+  signAccessToken,
+  signRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken
+} from './lib/jwt.js';
+import { createAuthHandlers } from './transport/handlers/auth.js';
 import { createAuthRouter } from './transport/routers/auth.js';
-import { db } from './prisma/db.js';
+import { createRefreshSessionRepository } from './repositories/refresh-session.js';
+import { createRequireAuth } from './transport/middlewares/require-auth.js';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
+import { db } from './prisma/db.js';
 
 const app = express();
 
@@ -30,19 +39,25 @@ const postService = createPostService(postRepository);
 const postHandlers = createPostHandler(postService);
 const postRouter = createPostRouter(postHandlers);
 
-// Ручний DI для Auth
-const authRepository = createUserRepository(db);
+// Ручний DI для Auth & RefreshSession
+const userRepository = createUserRepository(db);
+const refreshSessionRepository = createRefreshSessionRepository(db);
 const authService = createAuthService(
-    authRepository,
-    { hash: hashPassword, verify: verifyPassword },
-    { signAccessToken }
+  userRepository,
+  { hash: hashPassword, verify: verifyPassword },
+  { signAccessToken, signRefreshToken },
+  { verifyRefreshToken },
+  refreshSessionRepository,
+  { hash: hashRefreshToken }
 );
-const authHandler = createAuthHandler(authService);
-const authRouter = createAuthRouter(authHandler);
+const authHandlers = createAuthHandlers(authService);
+const requireAuth = createRequireAuth(verifyAccessToken);
+const authRouter = createAuthRouter(authHandlers, requireAuth);
 
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
 // Middleware
 app.use(express.json());
+app.use(cookieParser());
 
 // Роути
 app.use('/categories', categoryRouter);
@@ -53,5 +68,5 @@ const PORT = 8000;
 const HOST = 'localhost';
 
 app.listen(PORT, HOST, () => {
-    console.log(`Сервер запущен на http://${HOST}:${PORT}`);
+  console.log(`Сервер запущен на http://${HOST}:${PORT}`);
 });

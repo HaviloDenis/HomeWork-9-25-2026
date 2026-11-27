@@ -238,3 +238,41 @@
   background-color: var(--social-bg, #2a2a2a);
   color: inherit;
 }
+
+.form-error {
+  color: #ff6b6b;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.form-error-root {
+  text-align: center;
+  font-weight: 500;
+}
+
+.user-info {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 20px;
+  margin: 16px auto;
+  max-width: 500px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.logout-btn {
+  padding: 6px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background-color: var(--social-bg, #2a2a2a);
+  color: inherit;
+}
+
+.logout-btn:hover {
+  background-color: var(--accent-border, #3a3a3a);
+}
