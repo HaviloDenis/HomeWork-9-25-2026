@@ -1,14 +1,13 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
-import { baseApi } from './api/baseApi.ts'
-import { ApiProvider } from '@reduxjs/toolkit/query/react'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './app/styles/global.css';
+import { AppRouter } from './app/router/AppRouter';
+import { AppProviders } from './app/providers/AppProviders';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ApiProvider api={baseApi}>
-      <App />
-    </ApiProvider>
+    <AppProviders>
+      <AppRouter />
+    </AppProviders>
   </StrictMode>,
-)
+);

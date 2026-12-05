@@ -1,19 +1,18 @@
 import { useForm } from 'react-hook-form';
-import { useRegisterMutation } from '../api/baseApi';
+import { useLoginMutation } from '../api/authApi';
 
-type RegisterValues = {
+type LoginValues = {
     email: string;
     password: string;
 };
 
-export function RegisterForm() {
+export function LoginForm() {
     const {
         register,
         handleSubmit,
-        reset,
         setError,
         formState: { errors }
-    } = useForm<RegisterValues>({
+    } = useForm<LoginValues>({
         mode: 'onChange',
         defaultValues: {
             email: "",
@@ -21,27 +20,25 @@ export function RegisterForm() {
         }
     });
 
-    const [registerUser] = useRegisterMutation();
+    const [loginUser] = useLoginMutation();
 
-    async function onSubmit(data: RegisterValues) {
+    async function onSubmit(data: LoginValues) {
         try {
-            await registerUser(data).unwrap();
-            reset();
-            alert("User created successfully");
+            await loginUser(data).unwrap();
         } catch (err: any) {
-            if (err?.status === 409) {
-                setError("root", { message: "This email is already taken" });
+            if (err?.status === 401) {
+                setError("root", { message: "Invalid email or password" });
             } else if (err?.status === "FETCH_ERROR") {
                 setError("root", { message: "Network error. Please try again later" });
             } else {
-                setError("root", { message: "Failed to register" });
+                setError("root", { message: "Server error. Please try again later" });
             }
         }
     }
 
     return (
         <form noValidate className="auth-form" onSubmit={handleSubmit(onSubmit)}>
-            <h2>Registration</h2>
+            <h2>Login</h2>
             <input
                 type="email"
                 placeholder="email"

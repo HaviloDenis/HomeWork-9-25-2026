@@ -1,4 +1,5 @@
-import type { Post } from "../types/post";
+import { Link } from "react-router";
+import type { Post } from "../model/types";
 
 type PostCardProps = {
     post: Post;
@@ -12,7 +13,11 @@ export function PostCard({ post }: PostCardProps) {
             <span className="Post-Category">
                 {categoryName}
             </span>
-            <h2>{post.title}</h2>
+            <h2>
+                <Link to={`/posts/${post.id}`} className="post-link">
+                    {post.title}
+                </Link>
+            </h2>
             <p className="Post-Content">
                 {post.content}
             </p>
