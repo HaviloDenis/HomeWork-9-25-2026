@@ -1,5 +1,6 @@
 import type { RefreshSessionRepository } from "../../domain/refresh-session/repository.js";
 import type { UserRepository } from "../../domain/user/repository.js";
+import { NotFoundError, UnauthorizedError } from "../../shared/error.js";
 
 import type { AuthService, PasswordHasher, refreshTokenHasher, TokenSign, TokenVerify } from "./auth.types.js";
 
@@ -27,7 +28,7 @@ export function createAuthService(
             if (
                 !user || !await passwordHasher.verify(user.passwordHash, input.password)
             ) {
-                throw new Error("INVALID_DATA");
+                throw new UnauthorizedError("Invalid email or password");
             }
             const accessToken = tokenSign.signAccessToken(user.id);
             const refreshToken = tokenSign.signRefreshToken(user.id);
@@ -50,17 +51,17 @@ export function createAuthService(
             const oldHash = tokens.hash(refreshToken);
             const session = await sessions.getByHash(oldHash);
             if (!session || session.userId !== userId || session.expiresAt <= new Date()) {
-                throw new Error("INVALID_REFRESH_TOKEN");
+                throw new UnauthorizedError("Unauthorized");
             }
             const user = await repository.getById(userId);
-            if (!user) throw new Error("INVALID_REFRESH_TOKEN");
+            if (!user) throw new NotFoundError("User");
             const newRefreshToken = tokenSign.signRefreshToken(userId);
             const changedToken = await sessions.rotate(
                 oldHash,
                 tokens.hash(newRefreshToken),
                 new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
             );
-            if (!changedToken) throw new Error("INVALID_REFRESH_TOKEN");
+            if (!changedToken) throw new UnauthorizedError("Unauthorized");
             return {
                 accessToken: tokenSign.signAccessToken(user.id),
                 refreshToken: newRefreshToken
@@ -68,7 +69,7 @@ export function createAuthService(
         },
         async me(userId) {
             const user = await repository.getById(userId);
-            if (!user) throw new Error("UNAUTHORIZED");
+            if (!user) throw new NotFoundError("User");
             return {
                 id: user.id,
                 email: user.email

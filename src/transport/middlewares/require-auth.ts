@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { UnauthorizedError } from "../../shared/error.js";
 
 export function createRequireAuth(
     verifyAccessToken: (token: string) => number
@@ -6,14 +7,9 @@ export function createRequireAuth(
     return (req, res, next) => {
         const token = req.cookies?.accessToken;
         if (typeof token !== "string") {
-            res.status(401).json({ message: "Unauthorized" });
-            return;
+            throw new UnauthorizedError("Unauthorized");
         }
-        try {
-            res.locals.userId = verifyAccessToken(token);
-            next();
-        } catch {
-            res.status(401).json({ message: "Unauthorized" });
-        }
+        res.locals.userId = verifyAccessToken(token);
+        next();
     };
 }

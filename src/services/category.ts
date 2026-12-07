@@ -1,4 +1,5 @@
 import type { CategoryRepository } from "../domain/category/repository.js";
+import { ConflictError, NotFoundError } from "../shared/error.js";
 import type { CategoryService, CreateCategoryInput } from "./category/category.types.js";
 
 export function createCategoryService(repository: CategoryRepository): CategoryService {
@@ -6,8 +7,10 @@ export function createCategoryService(repository: CategoryRepository): CategoryS
         getCategories() {
             return repository.getAll();
         },
-        getCategoryById(id: number) {
-            return repository.getById(id);
+        async getCategoryById(id: number) {
+            const category = await repository.getById(id);
+            if (!category) throw new NotFoundError("Category");
+            return category;
         },
         async createCategory(input: CreateCategoryInput) {
             const name = input.name.trim();
@@ -16,7 +19,7 @@ export function createCategoryService(repository: CategoryRepository): CategoryS
                 (category) => category.name.toLowerCase() === name.toLowerCase()
             );
             if (duplicate) {
-                return null;
+                throw new ConflictError("Category");
             }
             return repository.createCategory({ name });
         }

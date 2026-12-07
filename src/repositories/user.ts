@@ -1,4 +1,5 @@
 import type { UserRepository } from "../domain/user/repository.js";
+import { ConflictError } from "../shared/error.js";
 
 type Database = typeof import("../prisma/db.js").db;
 
@@ -19,14 +20,11 @@ export function createUserRepository(
                 return await database.orm.public.User.create(data);
             } catch (error) {
                 if (
-                    // Перевіряємо що помилка це повноцінний об'єкт javascript
                     error instanceof Error &&
-                    // Перевіряємо що у помилки є властивість sqlState
                     "sqlState" in error &&
-                    // Код 23505 означає unique violation (порушує унікальність поля)
                     error.sqlState === "23505"
                 ) {
-                    throw new Error("EMAIL_ALREADY_EXISTS");
+                    throw new ConflictError("Email");
                 }
                 throw error;
             }

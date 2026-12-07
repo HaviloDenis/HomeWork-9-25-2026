@@ -1,6 +1,7 @@
 import "dotenv/config";
 import jwt from "jsonwebtoken";
 import { createHash, randomUUID } from "node:crypto";
+import { UnauthorizedError } from "../shared/error.js";
 
 const accessSecret = process.env.JWT_ACCESS_SECRET;
 const refreshSecret = process.env.JWT_REFRESH_SECRET;
@@ -38,7 +39,7 @@ export function verifyAccessToken(token: string): number {
     }
     return userId;
   } catch {
-    throw new Error("INVALID_ACCESS_TOKEN");
+    throw new UnauthorizedError("Unauthorized");
   }
 }
 
@@ -56,7 +57,7 @@ export function verifyRefreshToken(token: string): number {
     }
     return userId;
   } catch {
-    throw new Error("INVALID_REFRESH_TOKEN");
+    throw new UnauthorizedError("Unauthorized");
   }
 }
 

@@ -1,4 +1,5 @@
 import type { PostRepository } from "../domain/post/repository.js";
+import { ConflictError, NotFoundError } from "../shared/error.js";
 import type { CreatePostInput, PostService } from "./post/post.types.js";
 
 export function createPostService(repository: PostRepository): PostService {
@@ -6,8 +7,10 @@ export function createPostService(repository: PostRepository): PostService {
         getPosts(categoryName?: string, categoryId?: number, take?: number) {
             return repository.getAll(categoryName, categoryId, take);
         },
-        getPostById(id: number) {
-            return repository.getById(id);
+        async getPostById(id: number) {
+            const post = await repository.getById(id);
+            if (!post) throw new NotFoundError("Post");
+            return post;
         },
         async createPost(input: CreatePostInput) {
             const title = input.title.trim();
@@ -16,7 +19,7 @@ export function createPostService(repository: PostRepository): PostService {
                 (post) => post.title.toLowerCase() === title.toLowerCase()
             );
             if (duplicate) {
-                return null;
+                throw new ConflictError("Post");
             }
             return repository.createPost({
                 title,

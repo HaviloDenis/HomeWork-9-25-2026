@@ -3,6 +3,12 @@ import type { CategoryService } from "../../services/category/category.types.js"
 import type { ErrorResponse } from "../dto/category/errors.js";
 import type { CreateCategoryRequest } from "../dto/category/requests.js";
 import type { CategoryResponse } from "../dto/category/responses.js";
+import {
+    BadRequestError,
+    ConflictError,
+    InvalidDataError,
+    NotFoundError,
+} from "../../shared/error.js";
 
 export interface CategoryHandlers {
     getCategories(
@@ -26,73 +32,46 @@ export function createCategoryHandler(
 ): CategoryHandlers {
     return {
         async getCategories(req, res) {
-            try {
-                const categories = await categoryService.getCategories();
-                res.status(200).json(categories);
-            } catch (error) {
-                console.error(error);
-                res.status(500).json({ message: "Internal server error" });
-            }
+            const categories = await categoryService.getCategories();
+            res.status(200).json(categories);
         },
 
         async getCategoryById(req, res) {
-            try {
-                const categoryId = Number(req.params.id);
+            const categoryId = Number(req.params.id);
 
-                if (!Number.isInteger(categoryId) || categoryId <= 0) {
-                    res.status(400).json({ message: "id must be a positive integer" });
-                    return;
-                }
-
-                const category = await categoryService.getCategoryById(categoryId);
-
-                if (!category) {
-                    res.status(404).json({ message: "Category not found" });
-                    return;
-                }
-
-                res.status(200).json(category);
-            } catch (error) {
-                console.error(error);
-                res.status(500).json({ message: "Internal server error" });
+            if (!Number.isInteger(categoryId) || categoryId <= 0) {
+                throw new BadRequestError("id must be a positive integer");
             }
+
+            const category = await categoryService.getCategoryById(categoryId);
+
+            if (!category) {
+                throw new NotFoundError("Category");
+            }
+
+            res.status(200).json(category);
         },
 
         async createCategory(req, res) {
-            try {
-                const body = req.body;
+            const body = req.body;
 
-                if (body === null || typeof body !== "object" || Array.isArray(body)) {
-                    res.status(422).json({ message: "Invalid category data" });
-                    return;
-                }
-
-                const { name } = body;
-
-                if (typeof name !== "string" || name.trim().length === 0) {
-                    res.status(422).json({ message: "Invalid category data" });
-                    return;
-                }
-
-                const category = await categoryService.createCategory({ name });
-
-                if (!category) {
-                    res.status(409).json({ message: "Category already exists" });
-                    return;
-                }
-
-                res.status(201).json(category);
-            } catch (error) {
-                if (
-                    error instanceof Error &&
-                    error.message === "CATEGORY_ALREADY_EXIST"
-                ) {
-                    res.status(409).json({ message: "Category already exists" });
-                    return;
-                }
-                console.error(error);
-                res.status(500).json({ message: "Internal server error" });
+            if (body === null || typeof body !== "object" || Array.isArray(body)) {
+                throw new InvalidDataError("Category");
             }
+
+            const { name } = body;
+
+            if (typeof name !== "string" || name.trim().length === 0) {
+                throw new InvalidDataError("Category");
+            }
+
+            const category = await categoryService.createCategory({ name });
+
+            if (!category) {
+                throw new ConflictError("Category");
+            }
+
+            res.status(201).json(category);
         }
     };
 }

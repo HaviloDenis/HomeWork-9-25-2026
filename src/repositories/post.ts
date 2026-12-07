@@ -1,6 +1,7 @@
 import type { Post } from "../domain/post/entity.js";
 import type { PostRepository } from "../domain/post/repository.js";
 import { isStructuredError } from "@prisma/orm-postgres/utils";
+import { ConflictError, NotFoundError } from "../shared/error.js";
 
 // отримуємо тип prisma database client
 type DataBase = typeof import("../prisma/db.js").db;
@@ -98,26 +99,21 @@ export function createPostRepository(database: DataBase): PostRepository {
                 });
             } catch (error) {
                 if (
-                    // Перевіряємо що помилка це повноцінний об'єкт javascript
                     error instanceof Error &&
-                    // Перевіряємо що у помилки є властивість sqlState
                     "sqlState" in error &&
-                    // Код 23505 означає unique violation (порушує унікальність поля)
                     error.sqlState === "23505"
                 ) {
-                    throw new Error("POST_ALREADY_EXIST");
+                    throw new ConflictError("Post");
                 }
                 if (
-                    // Функція перевіряє чи є об'єкт помилки 
-                    // структурованим об'єктом нашої orm
                     isStructuredError(error) &&
                     error.code === "ORM.RELATION_ROW_MISSING"
                 ) {
                     const message = error.message.toLowerCase();
                     if (message.includes("user") || message.includes("author")) {
-                        throw new Error("AUTHOR_NOT_FOUND");
+                        throw new NotFoundError("Author");
                     }
-                    throw new Error("CATEGORY_NOT_FOUND");
+                    throw new NotFoundError("Category");
                 }
                 throw error;
             }

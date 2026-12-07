@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type { AuthService, AuthTokens } from "../../services/auth/auth.types.js";
 import type { AuthCredentialRequest } from "../dto/auth/requests.js";
+import { InvalidDataError, UnauthorizedError } from "../../shared/error.js";
 
 export interface AuthHandlers {
   register(
@@ -39,106 +40,59 @@ function setAuthCookies(res: Response, tokens: AuthTokens): void {
 export function createAuthHandlers(service: AuthService): AuthHandlers {
   return {
     async register(req, res) {
-      try {
-        const { email, password } = req.body || {};
-        if (!email || typeof email !== "string" || !password || typeof password !== "string") {
-          res.status(422).json({ message: "email and password are required" });
-          return;
-        }
-        const user = await service.register({ email, password });
-        res.status(201).json(user);
-      } catch (error) {
-        if (error instanceof Error &&
-            error.message === "EMAIL_ALREADY_EXISTS") {
-          res.status(409).json({ message: "Email already exists" });
-          return;
-        }
-        console.error(error);
-        res.status(500).json({ message: "Internal server error" });
+      const { email, password } = req.body || {};
+      if (!email || typeof email !== "string" || !password || typeof password !== "string") {
+        throw new InvalidDataError("User");
       }
+      const user = await service.register({ email, password });
+      res.status(201).json(user);
     },
 
     async login(req, res) {
-      try {
-        const { email, password } = req.body || {};
-        if (!email || typeof email !== "string" || !password || typeof password !== "string") {
-          res.status(401).json({ message: "invalid data" });
-          return;
-        }
-        const result = await service.login({ email, password });
-        setAuthCookies(res, result);
-        res.status(200).json({ user: result.user });
-      } catch (error) {
-        if (error instanceof Error && (error.message === "INVALID_CREDENTIALS" || error.message === "INVALID_DATA")) {
-          res.status(401).json({ message: "Invalid credentials" });
-          return;
-        }
-        console.error(error);
-        res.status(500).json({ message: "Internal server error" });
+      const { email, password } = req.body || {};
+      if (!email || typeof email !== "string" || !password || typeof password !== "string") {
+        throw new UnauthorizedError("Invalid email or password");
       }
+      const result = await service.login({ email, password });
+      setAuthCookies(res, result);
+      res.status(200).json({ user: result.user });
     },
+
     async refresh(req, res) {
       const token = req.cookies?.refreshToken;
-
       if (typeof token !== "string") {
-        res.status(401).json({ message: "Unauthorized" });
-        return;
+        throw new UnauthorizedError("Unauthorized");
       }
-      try {
-        const tokens = await service.refresh(token);
-
-        setAuthCookies(res, tokens);
-
-        res.status(200).json({ message: "Tokens updated" });
-      } catch (error) {
-        if (error instanceof Error && error.message === "INVALID_REFRESH_TOKEN") {
-          res.status(401).json({ message: "Unauthorized" });
-          return;
-        }
-        console.error(error);
-        res.status(500).json({ message: "Internal server error" });
-      }
+      const tokens = await service.refresh(token);
+      setAuthCookies(res, tokens);
+      res.status(200).json({ message: "Tokens updated" });
     },
+
     async me(req, res) {
-      try {
-        const userId: number = res.locals.userId;
-        const user = await service.me(userId);
-        res.status(200).json(user);
-      } catch (error) {
-        if (error instanceof Error && error.message === "UNAUTHORIZED") {
-          res.status(401).json({ message: "Unauthorized" });
-          return;
-        }
-        console.error(error);
-        res.status(500).json({ message: "Internal server error" });
-      }
+      const userId: number = res.locals.userId;
+      const user = await service.me(userId);
+      res.status(200).json(user);
     },
+
     async logout(req, res) {
-      try {
-        const token = req.cookies?.refreshToken;
-        await service.logout(
-          typeof token === 'string' ? token : undefined
-        );
+      const token = req.cookies?.refreshToken;
+      await service.logout(typeof token === "string" ? token : undefined);
 
-        res.clearCookie('accessToken', {
-          httpOnly: true,
-          secure,
-          sameSite: 'lax',
-          path: '/'
-        });
+      res.clearCookie("accessToken", {
+        httpOnly: true,
+        secure,
+        sameSite: "lax",
+        path: "/",
+      });
 
-        res.clearCookie('refreshToken', {
-          httpOnly: true,
-          secure,
-          sameSite: 'lax',
-          path: '/auth'
-        });
+      res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure,
+        sameSite: "lax",
+        path: "/auth",
+      });
 
-        res.status(200).json({ message: 'Logout successfully' });
-      } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Internal server error' });
-      }
-    }
+      res.status(200).json({ message: "Logout successfully" });
+    },
   };
 }

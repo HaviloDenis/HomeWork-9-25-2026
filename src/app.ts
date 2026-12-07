@@ -21,6 +21,7 @@ import { createAuthHandlers } from './transport/handlers/auth.js';
 import { createAuthRouter } from './transport/routers/auth.js';
 import { createRefreshSessionRepository } from './repositories/refresh-session.js';
 import { createRequireAuth } from './transport/middlewares/require-auth.js';
+import { errorHandler } from './transport/middlewares/error-handler.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { db } from './prisma/db.js';
@@ -63,6 +64,8 @@ app.use(cookieParser());
 app.use('/categories', categoryRouter);
 app.use('/posts', postRouter);
 app.use('/auth', authRouter);
+
+app.use(errorHandler);
 
 const PORT = 8000;
 const HOST = 'localhost';
